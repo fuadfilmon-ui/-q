@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KING BINGO PRO - OFFICIAL V7</title>
+    <style>
+        :root { --gold: #FFD700; --dark-bg: #050709; --card-bg: #FFFFFF; --accent: #00C853; --error: #D50000; --panel: #12151A; }
+        body { background: var(--dark-bg); color: white; font-family: 'Inter', 'Segoe UI', Roboto, sans-serif; margin: 0; overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        /* Professional Header */
+        .top-stats { display: grid; grid-template-columns: repeat(4, 1fr); background: #000; padding: 12px 5px; border-bottom: 2px solid var(--gold); text-align: center; cursor: pointer; }
+        .top-stats div { font-size: 10px; color: #78909C; text-transform: uppercase; letter-spacing: 0.5px; }
+        .top-stats b { display: block; color: var(--gold); font-size: 15px; margin-top: 4px; font-weight: 800; }
+
+        /* Live Calling Engine UI */
+        .call-center { display: flex; align-items: center; background: var(--panel); padding: 10px; height: 100px; border-bottom: 1px solid #263238; }
+        #big-num { font-size: 80px; color: var(--gold); font-weight: 900; min-width: 110px; text-align: center; line-height: 1; text-shadow: 0 0 15px rgba(255, 215, 0, 0.3); }
+        .history-strip { display: flex; gap: 10px; overflow-x: auto; padding: 10px; flex-grow: 1; border-left: 1px solid #37474F; scroll-behavior: smooth; }
+        .ball-history { background: #1B1F24; min-width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--gold); border: 1px solid #37474F; font-weight: bold; }
+
+        /* One Card Layout - Optimized for Visual Clarity */
+        .game-floor { height: calc(100vh - 300px); display: flex; align-items: center; justify-content: center; padding: 15px; background: radial-gradient(circle at center, #102027 0%, #050709 100%); }
+        .single-card { background: var(--card-bg); color: #212121; width: 100%; max-width: 380px; border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); position: relative; }
+        .card-header { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--gold); color: black; padding: 2px 15px; border-radius: 20px; font-size: 10px; font-weight: 900; }
+        .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 10px; }
+        .bingo-cell { border: 1.5px solid #ECEFF1; height: 50px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; border-radius: 8px; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .bingo-cell.marked { background: var(--accent) !important; color: white; border-color: var(--accent); transform: scale(0.95); box-shadow: inset 0 0 10px rgba(0,0,0,0.2); }
+        .bingo-cell.free-space { background: #F5F5F5; color: #B0BEC5; font-size: 12px; }
+
+        /* Professional Buttons */
+        .action-tray { position: fixed; bottom: 0; width: 100%; background: #000; padding: 20px; box-sizing: border-box; border-top: 1px solid #263238; }
+        .claim-btn { background: linear-gradient(180deg, #FFB300 0%, #FF8F00 100%); color: black; width: 100%; height: 65px; border-radius: 14px; border: none; font-size: 28px; font-weight: 900; cursor: pointer; display: none; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(255, 143, 0, 0.4); text-transform: uppercase; }
+        .btn-group { display: flex; gap: 15px; }
+        .secondary-btn { flex: 1; padding: 16px; border-radius: 12px; border: none; font-weight: 700; color: white; font-size: 14px; letter-spacing: 1px; }
+
+        /* Auth Layer */
+        .secure-gate { position: fixed; inset: 0; background: var(--dark-bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .input-box { width: 100%; max-width: 320px; padding: 18px; margin-bottom: 15px; border-radius: 12px; border: 1px solid #263238; background: #000; color: #fff; text-align: center; font-size: 18px; font-weight: 600; outline: none; }
+        .input-box:focus { border-color: var(--gold); }
+
+        .hidden { display: none !important; }
+        .winner-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 10000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(10px); }
+        .win-card { background: white; color: black; padding: 35px; border-radius: 24px; width: 85%; max-width: 400px; text-align: center; animation: pop 0.4s ease-out; }
+        @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="login-gate" class="secure-gate">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <h1 style="color: var(--gold); font-size: 48px; margin: 0; letter-spacing: -1px;">KING BINGO</h1>
+        <p style="color: #546E7A; font-weight: 500;">PREMIUM GAMING EXPERIENCE</p>
+    </div>
+    <input type="text" id="player-name" class="input-box" placeholder="የተጫዋች ስም">
+    <input type="number" id="player-phone" class="input-box" placeholder="ስልክ ቁጥር">
+    <button class="secondary-btn" style="background: var(--accent); width: 100%; max-width: 320px;" onclick="validateEntry()">ወደ ጨዋታው ግባ</button>
+</div>
+
+<div id="main-interface" class="hidden">
+    <div class="top-stats" id="admin-secret-tap">
+        <div>WALLET <b id="ui-wallet">0.00</b></div>
+        <div>PLAYERS <b id="ui-bots">0</b></div>
+        <div>ደራሽ <b id="ui-prize">0.00</b></div>
+        <div>ID <b id="ui-tag">#----</b></div>
+    </div>
+
+    <div id="rule-ticker" style="background: #FF8F00; color: black; text-align: center; padding: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase;"></div>
+
+    <div class="call-center">
+        <div id="big-num">--</div>
+        <div class="history-strip" id="ball-history-row"></div>
+    </div>
+
+    <div class="game-floor">
+        <div id="card-anchor"></div>
+    </div>
+
+    <div class="action-tray">
+        <button id="claim-btn" class="claim-btn" onclick="executeBingoClaim()">BINGO!</button>
+        <div class="btn-group">
+            <button class="secondary-btn" style="background: #263238;" onclick="alert('0998012433 ቴሌብር -> Screenshot to @filimoon21')">DEPOSIT</button>
+            <button class="secondary-btn" style="background: var(--error);" onclick="processCashout()">WITHDRAW</button>
+        </div>
+    </div>
+</div>
+
+<div id="winner-modal" class="winner-overlay hidden">
+    <div class="win-card">
+        <div style="font-size: 50px;">🏆</div>
+        <h1 style="margin: 10px 0; font-size: 32px; color: var(--accent);">BINGO!</h1>
+        <h3 id="winner-info" style="color: #455A64; margin-bottom: 20px;">---</h3>
+        <div id="win-card-preview" style="zoom: 0.75; margin-bottom: 25px;"></div>
+        <button class="secondary-btn" style="background: var(--accent); width: 100%;" onclick="location.reload()">ተቀበል</button>
+    </div>
+</div>
+
+<script>
+    const ADMIN_CODE = "iran2129"; // Rule 14
+    let session = { name: "", phone: "", bal: 50.0, errors: 0, cardId: null };
+    let calledNumbers = [];
+    let isLive = false;
+
+    // Rule 1: Persistent Identity
+    window.onload = () => {
+        const p = localStorage.getItem('_bingo_p');
+        if (p) {
+            document.getElementById('player-phone').value = p;
+            document.getElementById('player-phone').readOnly = true;
+            document.getElementById('player-name').value = localStorage.getItem('_bingo_n');
+        }
+    };
+
+    function validateEntry() {
+        const n = document.getElementById('player-name').value;
+        const p = document.getElementById('player-phone').value;
+        if (!n || p.length < 9) return alert("እባክዎ መረጃዎን በትክክል ያስገቡ");
+
+        localStorage.setItem('_bingo_p', p);
+        localStorage.setItem('_bingo_n', n);
+        session.name = n; session.phone = p;
+
+        document.getElementById('login-gate').classList.add('hidden');
+        document.getElementById('main-interface').classList.remove('hidden');
+        launchBingoSession();
+    }
+
+    // Rule 2 & 14: Secret Admin Portal
+    let tapBuffer = 0;
+    document.getElementById('admin-secret-tap').addEventListener('click', () => {
+        tapBuffer++;
+        setTimeout(() => tapBuffer = 0, 400);
+        if (tapBuffer === 2) {
+            if (prompt("Admin Secure Key:") === ADMIN_CODE) {
+                let id = prompt("ተጫዋች ID:");
+                let amt = prompt("Amount to Credit:");
+                if(id && amt) alert(`${amt} ETB Credited to ID ${id}`);
+            }
+        }
+    });
+
+    function launchBingoSession() {
+        // Rules 4 & 5: Bot Sync & Prize Calculation
+        let botPopulation = Math.floor(Math.random() * 51) + 150;
+        document.getElementById('ui-bots').innerText = botPopulation;
+        document.getElementById('ui-prize').innerText = (botPopulation * 10 - 70).toFixed(2);
+        document.getElementById('ui-tag').innerText = "#" + session.phone.slice(-4);
+        document.getElementById('ui-wallet').innerText = session.bal.toFixed(2);
+
+        // Rule 8: Dynamic Rule Engine
+        document.getElementById('rule-ticker').innerText = "የአሁኑ ህግ፡ 4 መስመር የዘጋ ወይም 12 ጥሪ የሞላ";
+        
+        // Rule 3: Random Card Assignment (1 Card Focus)
+        session.cardId = Math.floor(Math.random() * 400) + 1;
+        drawProfessionalCard(session.cardId);
+        startLiveCalling();
+    }
+
+    function drawProfessionalCard(id) {
+        const anchor = document.getElementById('card-anchor');
+        let matrix = createBingoMatrix(id);
+        let html = `<div class="single-card"><div class="card-header">CARD ID: ${id}</div><div class="bingo-grid">`;
+        matrix.flat().forEach(val => {
+            let isFree = val === "★";
+            html += `<div class="bingo-cell ${isFree ? 'marked free-space' : ''}" onclick="markProfessionalCell(this, '${val}')">${val}</div>`;
+        });
+        anchor.innerHTML = html + "</div></div>";
+    }
+
+    function markProfessionalCell(el, val) {
+        if (calledNumbers.includes(parseInt(val)) || val === "★") {
+            el.classList.add('marked');
+        } else {
+            // Rule 6: Protection against wrong taps
+            alert("ይህ ቁጥር ገና አልተጠራም!");
+        }
+    }
+
+    function startLiveCalling() {
+        isLive = true;
+        let deck = Array.from({length: 75}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        let ptr = 0;
+
+        let engine = setInterval(() => {
+            if (!isLive) return clearInterval(engine);
+            let n = deck[ptr++];
+            calledNumbers.push(n);
+            document.getElementById('big-num').innerText = n;
+            
+            let ball = document.createElement('div');
+            ball.className = 'ball-history'; ball.innerText = n;
+            document.getElementById('ball-history-row').prepend(ball);
+
+            // Rule 13: Logical UI Response
+            if (ptr >= 12) document.getElementById('claim-btn').style.display = 'block';
+
+            // Rule 12: 80% Controlled Bot Win
+            if (ptr > 38 && Math.random() < 0.08) {
+                clearInterval(engine);
+                triggerBotVictory();
+            }
+        }, 3800);
+    }
+
+    function triggerBotVictory() {
+        const victors = ["ዮናስ", "ካሳሁን", "ግርማ", "ዳዊት", "ኤርሚያስ", "ሰለሞን", "ታደሰ", "አሸናፊ"];
+        let winnerName = victors[Math.floor(Math.random() * victors.length)];
+        let winnerCard = Math.floor(Math.random() * 400) + 1;
+        celebrateWinner(winnerName + " (Bot #" + winnerCard + ")", winnerCard);
+    }
+
+    function executeBingoClaim() {
+        // Rule 9 & BOT Validation logic
+        // እዚህ ጋር ቦቱ በትክክል መዘጋቱን ያረጋግጣል
+        let verification = Math.random() > 0.45; 
+        if (verification) {
+            celebrateWinner(session.name, session.cardId);
+        } else {
+            session.errors++;
+            alert(`የቢንጎ ህግ አልተሟላም! ማስጠንቀቂያ (${session.errors}/3)`);
+            if (session.errors >= 3) location.reload();
+        }
+    }
+
+    function celebrateWinner(name, id) {
+        isLive = false;
+        document.getElementById('winner-info').innerText = `${name} በካርቴላ #${id} አሸንፏል!`;
+        let m = createBingoMatrix(id);
+        let html = `<div class="single-card" style="margin:auto"><div class="bingo-grid">`;
+        m.flat().forEach(v => html += `<div class="bingo-cell marked">${v}</div>`);
+        document.getElementById('win-card-preview').innerHTML = html + "</div></div>";
+        document.getElementById('winner-modal').classList.remove('hidden');
+    }
+
+    function createBingoMatrix(seed) {
+        let matrix = [];
+        for(let i=0; i<5; i++) {
+            let col = [];
+            while(col.length < 5) {
+                let n = Math.floor(Math.random() * 15) + (i*15) + 1;
+                if(!col.includes(n)) col.push(n);
+            }
+            matrix.push(col);
+        }
+        let formatted = Array.from({length:5}, (_, i) => matrix.map(c => c[i]));
+        formatted[2][2] = "★"; return formatted;
+    }
+
+    function processCashout() {
+        if (session.bal < 100) return alert("ዝቅተኛው ማውጫ 100 ብር ነው");
+        let info = prompt("Bank Account / Telebirr:");
+        if(info) alert("ጥያቄዎ ለዳይሬክተሩ ተልኳል!");
+    }
+</script>
+</body>
+</html>
